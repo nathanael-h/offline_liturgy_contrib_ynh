@@ -1,0 +1,106 @@
+#:schema https://raw.githubusercontent.com/YunoHost/apps/main/schemas/manifest.v2.schema.json
+
+packaging_format = 2
+
+id = "offline_liturgy_contrib"
+name = "Liturgy Contrib"
+description.en = "Propose changes to the offline-liturgy data through forms, with review and pull requests"
+description.fr = "Proposer des modifications aux données d'offline-liturgy par formulaires, avec relecture et pull request"
+
+version = "0.1.0~ynh1"
+
+maintainers = []
+
+[upstream]
+license = "MIT"
+code = "https://github.com/franzoom/offline-liturgy-contrib"
+
+[integration]
+yunohost = ">= 12.1.17"
+helpers_version = "2.1"
+architectures = ["amd64", "arm64"]
+multi_instance = false
+
+ldap = false
+sso = false
+
+disk = "1G"
+ram.build = "500M"
+ram.runtime = "800M"
+
+[install]
+    [install.domain]
+    type = "domain"
+
+    [install.init_main_permission]
+    help.en = "Keep 'Visitors': contributors log in with an account of the app, they do not need a YunoHost account."
+    help.fr = "Gardez « Visiteurs » : les contributeurs se connectent avec un compte de l'application, sans compte YunoHost."
+    type = "group"
+    default = "visitors"
+
+    [install.admin]
+    help.en = "Gets the invitation link of the first administrator account of the app."
+    help.fr = "Reçoit le lien d'invitation du premier compte administrateur de l'application."
+    type = "user"
+
+    [install.git_remote]
+    ask.en = "Git repository of the liturgical data"
+    ask.fr = "Dépôt Git des données liturgiques"
+    help.en = "The app reads the data from it, and pushes the branches of approved changes to it."
+    help.fr = "L'application y lit les données, et y pousse les branches des modifications approuvées."
+    type = "string"
+    default = "https://github.com/franzoom/offline-liturgy.git"
+
+    [install.git_branch]
+    ask.en = "Branch to follow, base of the pull requests"
+    ask.fr = "Branche suivie, base des pull requests"
+    type = "string"
+    default = "main"
+
+    [install.github_repo]
+    ask.en = "GitHub repository where pull requests are opened (owner/repository)"
+    ask.fr = "Dépôt GitHub où ouvrir les pull requests (propriétaire/dépôt)"
+    help.en = "Leave empty to push the branches without opening pull requests."
+    help.fr = "Laissez vide pour pousser les branches sans ouvrir de pull request."
+    type = "string"
+    optional = true
+    pattern.regexp = '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+    pattern.error = "Expected format: owner/repository"
+
+    [install.github_token]
+    ask.en = "Token of the GitHub bot account"
+    ask.fr = "Jeton du compte GitHub du bot"
+    help.en = "Required to push to GitHub. Limit it to the target repository (contents and pull requests: read and write)."
+    help.fr = "Nécessaire pour pousser sur GitHub. Limitez-le au dépôt cible (contenu et pull requests : lecture et écriture)."
+    type = "password"
+    optional = true
+
+[resources]
+    [resources.sources]
+
+    [resources.sources.main]
+    url = "https://github.com/franzoom/offline-liturgy-contrib/archive/92cd32300341bd003cc9dad70ed6d16c99e21250.tar.gz"
+    sha256 = "889c56f9d8e39b4fcda03bf016479dbc080ef7736871ccce4735979ea22090e5"
+
+    autoupdate.strategy = "latest_github_commit"
+
+    [resources.sources.dart_sdk]
+    # Needed to build the app, and at runtime: the checks run `dart test` on the data repository.
+    amd64.url = "https://storage.googleapis.com/dart-archive/channels/stable/release/3.14.4/sdk/dartsdk-linux-x64-release.zip"
+    amd64.sha256 = "182f6749b1e8c5e3dd7befbed531e0ef99b63f6880b4caba99f6719b503d5070"
+    arm64.url = "https://storage.googleapis.com/dart-archive/channels/stable/release/3.14.4/sdk/dartsdk-linux-arm64-release.zip"
+    arm64.sha256 = "be4cb7cfdcd6902e470ce964ade174194a6f5bbdff6eab4fc3fe163343088e40"
+
+    [resources.system_user]
+
+    [resources.install_dir]
+
+    [resources.data_dir]
+
+    [resources.permissions]
+    main.url = "/"
+
+    [resources.ports]
+
+    [resources.apt]
+    packages = "git, python3-yaml"

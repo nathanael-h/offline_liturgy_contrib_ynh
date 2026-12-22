@@ -1,0 +1,86 @@
+#!/bin/bash
+
+#=================================================
+# IMPORT GENERIC HELPERS
+#=================================================
+
+source _common.sh
+source /usr/share/yunohost/helpers
+
+#=================================================
+# INITIALIZE AND STORE SETTINGS
+#=================================================
+
+if [ -n "$github_repo" ] && [ -z "$github_token" ]; then
+    ynh_die "A GitHub token is required to open pull requests on $github_repo."
+fi
+
+#=================================================
+# DOWNLOAD, CHECK AND UNPACK SOURCE
+#=================================================
+ynh_script_progression "Setting up source files..."
+
+ynh_setup_source --dest_dir="$install_dir/src"
+ynh_setup_source --dest_dir="$install_dir/dart-sdk" --source_id="dart_sdk"
+
+chown -R "$app:$app" "$install_dir"
+
+#=================================================
+# BUILD THE APP
+#=================================================
+ynh_script_progression "Building $app (this takes a few minutes)..."
+
+_build_app
+
+#=================================================
+# APP INITIAL CONFIGURATION
+#=================================================
+ynh_script_progression "Adding $app's configuration files..."
+
+if [ -n "$github_token" ]; then
+    (umask 077; printf '%s\n' "$github_token" > "$data_dir/github_token")
+    chown "$app:$app" "$data_dir/github_token"
+fi
+
+_add_env_config
+
+#=================================================
+# SYSTEM CONFIGURATION
+#=================================================
+ynh_script_progression "Adding system configurations related to $app..."
+
+ynh_config_add_nginx
+
+ynh_config_add_systemd
+
+yunohost service add "$app" --description="Contributions to the offline-liturgy data"
+
+#=================================================
+# INVITE THE FIRST ADMINISTRATOR
+#=================================================
+ynh_script_progression "Inviting the first administrator..."
+
+admin_fullname=$(ynh_user_get_info --username="$admin" --key=fullname)
+admin_mail=$(ynh_user_get_info --username="$admin" --key=mail)
+# The last line printed is the single-use invitation link, shown in POST_INSTALL.md
+invite_url=$(ynh_exec_as_app CONTRIB_DATA_DIR="$data_dir" CONTRIB_BASE_URL="https://$domain" \
+    "$install_dir/bin/invite_admin" "$admin_fullname" "$admin_mail" | tail -n 1)
+ynh_app_setting_set --key=invite_url --value="$invite_url"
+
+#=================================================
+# START SYSTEMD SERVICE
+#=================================================
+ynh_script_progression "Starting $app's systemd service..."
+
+# On first start, the app clones the data repository before listening
+ynh_systemctl --service="$app" --action="start" --wait_until="Écoute sur" --log_path="systemd" --timeout=600
+
+ynh_script_progression "Preparing the checks..."
+
+_fill_pub_cache
+
+#=================================================
+# END OF SCRIPT
+#=================================================
+
+ynh_script_progression "Installation of $app completed"
